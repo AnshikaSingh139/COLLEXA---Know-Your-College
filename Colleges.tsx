@@ -1,0 +1,59 @@
+import { useEffect, useState } from 'react'
+import { Link, useParams, useSearchParams, useNavigate } from 'react-router-dom'
+import { colleges, getCollege, states, allCourseNames, categories, claimFor, reviewsFor, seniors, YEAR } from '../data/db'
+import { media, GALLERY_CATS, coverOf } from '../data/media'
+import { Gallery } from '../components/Media'
+import { Portrait } from '../components/Scene'
+import { CollegeCard, Section, Empty, Demo, inr } from '../components/ui'
+import { useStore } from '../context/Store'
+import Photo from '../components/Photo'
+export function Colleges() {
+  const [q, setQ] = useSearchParams(); const g = (k: string) => q.get(k) || ''
+  const upd = (k: string, v: string) => { const n = new URLSearchParams(q); v ? n.set(k, v) : n.delete(k); setQ(n) }
+  const text = g('q').toLowerCase(); const bud = +g('budget') || Infinity
+  let res = colleges.filter(c => (!text || [c.name, c.city, c.state, c.uni, ...c.courses.map(x => x.name)].join(' ').toLowerCase().includes(text)) && (!g('state') || c.state === g('state')) && (!g('course') || c.courses.some(x => x.name === g('course'))) && (!g('type') || c.type === g('type')) && (!g('hostel') || c.hostel) && c.courses.some(x => x.fee <= bud && (!g('course') || x.name === g('course'))))
+  const minFee = (c: any) => Math.min(...c.courses.map((x: any) => x.fee))
+  const sort = g('sort'); if (sort === 'lo') res = [...res].sort((a, b) => minFee(a) - minFee(b)); if (sort === 'hi') res = [...res].sort((a, b) => minFee(b) - minFee(a)); if (sort === 'loc') res = [...res].sort((a, b) => a.city.localeCompare(b.city))
+  return <div className="space-y-4"><h1 className="h2">Explore Colleges That Match Your Ambitions.</h1>
+    <div className="card grid sm:grid-cols-2 lg:grid-cols-4 gap-2"><input className="inp lg:col-span-4" placeholder="Search by college name, university, course or location..." value={g('q')} onChange={e => upd('q', e.target.value)} />
+      <select className="inp" value={g('state')} onChange={e => upd('state', e.target.value)}><option value="">State</option>{states.map(x => <option key={x}>{x}</option>)}</select>
+      <select className="inp" value={g('course')} onChange={e => upd('course', e.target.value)}><option value="">Course</option>{allCourseNames.map(x => <option key={x}>{x}</option>)}</select>
+      <select className="inp" value={g('type')} onChange={e => upd('type', e.target.value)}><option value="">College Type</option><option>Government</option><option>Private</option></select>
+      <select className="inp" value={g('budget')} onChange={e => upd('budget', e.target.value)}><option value="">Annual Fee Range</option><option value="100000">Up to ₹1L</option><option value="200000">Up to ₹2L</option><option value="500000">Up to ₹5L</option></select>
+      <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={!!g('hostel')} onChange={e => upd('hostel', e.target.checked ? '1' : '')} />Hostel available</label>
+      <select className="inp" value={sort} onChange={e => upd('sort', e.target.value)}><option value="">Sort: Relevance</option><option value="lo">Fees: Low to High</option><option value="hi">Fees: High to Low</option><option value="loc">Location</option></select>
+      <button className="btn-o" onClick={() => setQ({})}>Clear Filters</button></div>
+    <p className="text-sm text-slate-500">{res.length} result(s)</p>
+    {res.length ? <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">{res.map(c => <CollegeCard key={c.id} c={c} />)}</div> : <Empty text="No colleges match your current filters. Try changing your search." />}</div>
+}
+const Stat = ({ l, v }: { l: string; v: string }) => <div className="rounded-2xl bg-aub-100 p-4"><p className="text-xs text-slate-500">{l}</p><b className="font-display text-xl text-aub">{v}</b></div>
+const Row = ({ l, v }: { l: string; v: string }) => <p className="grid gap-1 border-b border-ice-200 py-2 text-sm last:border-0 sm:grid-cols-[9rem_1fr]"><span className="font-semibold text-aub">{l}</span><span className="text-slate-600">{v}</span></p>
+export function CollegeProfile() {
+  const { id } = useParams(); const c = getCollege(id); const { s, set, toggle } = useStore(); const nav = useNavigate(); const [rc, setRc] = useState('')
+  useEffect(() => { if (c) set((p: any) => ({ recent: [c.id, ...p.recent.filter((x: string) => x !== c.id)].slice(0, 5) })) }, [id])
+  if (!c) return <Empty text="College not found. It may have been removed." />
+  const m = media[c.id]; const sn = seniors.filter(x => x.collegeId === c.id); const rev = reviewsFor(c, rc); const claim = claimFor(c, 'Placements'); const p = c.placement
+  const total = (x: any) => (x.fee + c.other) * x.dur + (c.hostel ? (c.hostelFee + c.messFee) * x.dur : 0)
+  const saved = s.shortlist.includes(c.id)
+  return <div className="space-y-6">
+    <div className="relative overflow-hidden rounded-2xl text-white shadow-float"><Photo src={coverOf(c.id)} alt={`${c.name} campus`} tone={c.grad} className="absolute inset-0 h-full w-full" /><div className="absolute inset-0 bg-gradient-to-t from-aub-900/90 via-aub-900/55 to-aub-900/20" />
+      <div className="relative space-y-3 p-6 pt-32 md:p-10 md:pt-48"><span className="badge !bg-ice/90">{c.type}</span><h1 className="font-hero text-4xl font-semibold leading-[1.02] md:text-6xl">{c.name}</h1><p className="text-white/80">{c.city}, {c.state} · {c.uni} · Est. {c.est}</p>
+        <div className="flex flex-wrap gap-2 pt-1"><button className="btn-p" onClick={() => toggle('shortlist', c.id)}>{saved ? 'Saved ✓' : 'Add to Shortlist'}</button><button className="btn-o" onClick={() => toggle('compare', c.id)}>{s.compare.includes(c.id) ? 'In Compare ✓' : 'Compare'}</button><button className="btn-o" onClick={() => { navigator.clipboard?.writeText(location.href); alert('Link copied') }}>Share</button></div></div></div>
+    <nav aria-label="Profile sections" className="sticky top-[68px] z-30 -mx-4 overflow-x-auto border-b border-ice-200 bg-ice/95 px-4 backdrop-blur lg:mx-0 lg:px-0"><div className="flex gap-1 whitespace-nowrap">{[['overview', 'Overview'], ['courses', 'Courses'], ['admission', 'Admission'], ['fees', 'Fees'], ['placements', 'Placements'], ['infrastructure', 'Infrastructure'], ['campus', 'Campus'], ['gallery', 'Gallery'], ['experiences', 'Experiences']].map(([id, l]) => <a key={id} href={`#${id}`} className="border-b-2 border-transparent px-3 py-3 text-[13px] font-medium text-slate-600 transition hover:border-mari hover:text-aub">{l}</a>)}</div></nav>
+    <div className="grid gap-6 lg:grid-cols-3"><div className="min-w-0 space-y-6 lg:col-span-2">
+      <Section id="overview" title="University overview"><p className="text-sm leading-relaxed text-slate-600">{c.overview}</p><div className="flex flex-wrap gap-2"><span className="badge">Focus: {c.focus}</span><span className="badge">Affiliation: {c.uni}</span><span className="badge">Est. {c.est}</span></div></Section>
+      <Section id="courses" title="Courses and specialisations"><div className="overflow-x-auto"><table className="w-full min-w-[640px] text-left text-sm"><thead><tr><th className="py-2 pr-3">Course</th><th className="pr-3">Duration</th><th className="pr-3">Specialisation</th><th className="pr-3">Entrance</th><th>Fee / yr</th></tr></thead><tbody>{c.courses.map(x => <tr key={x.name} className="border-t border-ice-200"><td className="py-2 pr-3 font-semibold text-aub">{x.name}<span className="block text-xs font-normal text-slate-500">{x.elig}</span></td><td className="pr-3">{x.dur} yrs</td><td className="pr-3">{x.spec}</td><td className="pr-3">{x.exam}</td><td>{inr(x.fee)}</td></tr>)}</tbody></table></div></Section>
+      <Section id="admission" title="Admission requirements"><ul className="list-disc space-y-1 pl-5 text-sm text-slate-600">{c.admission.map(a => <li key={a}>{a}</li>)}</ul><p className="text-sm"><b className="text-aub">Application deadline:</b> {c.deadline ?? 'To be announced'} <span className="text-xs text-slate-500">· {YEAR} cycle</span></p></Section>
+      <Section id="fees" title="Fee structure"><div className="overflow-x-auto"><table className="w-full min-w-[560px] text-left text-sm"><thead><tr><th className="py-2 pr-3">Course</th><th className="pr-3">Tuition / yr</th><th className="pr-3">Hostel + mess / yr</th><th className="pr-3">Other / yr</th><th>Estimated total</th></tr></thead><tbody>{c.courses.map(x => <tr key={x.name} className="border-t border-ice-200"><td className="py-2 pr-3 font-semibold text-aub">{x.name}</td><td className="pr-3">{inr(x.fee)}</td><td className="pr-3">{c.hostel ? inr(c.hostelFee + c.messFee) : 'No on-campus hostel'}</td><td className="pr-3">{inr(c.other)}</td><td className="font-semibold">{inr(total(x))}</td></tr>)}</tbody></table></div><p className="text-xs text-slate-500">Fee schedule {YEAR}. Estimated total covers the full course duration.</p></Section>
+      <Section id="placements" title="Placement insights"><div className="grid grid-cols-2 gap-3 md:grid-cols-4"><Stat l="Average package" v={p.avg} /><Stat l="Median package" v={p.median} /><Stat l="Highest package" v={p.highest} /><Stat l="Placement rate" v={p.rate.split(' ')[0]} /></div><p className="text-sm text-slate-600">{claim.text}</p><div className="flex flex-wrap gap-1.5">{p.recruiters.map(r => <span key={r} className="badge">{r}</span>)}</div><p className="text-sm text-slate-600"><b className="text-aub">Internships:</b> {p.internships}</p></Section>
+      <Section id="infrastructure" title="Infrastructure, library and laboratories"><Row l="Classrooms" v={c.classrooms} /><Row l="Faculty" v={c.faculty} /><Row l="Laboratories" v={c.labs.join(', ')} /><Row l={c.library.name} v={c.library.desc} /></Section>
+      <Section id="campus" title="Hostel and campus facilities"><Row l="Hostel" v={c.hostelInfo} /><Row l="Sports" v={c.sports.join(', ')} /><Row l="Cafeteria" v={c.cafeteria} /><Row l="Transport" v={c.transport} /><Row l="Medical" v={c.medical} /></Section>
+      <Section id="gallery" title="Campus gallery"><Gallery items={m.gallery} cats={GALLERY_CATS} /><p className="text-xs text-slate-500">Campus imagery is conceptual. Tap any image to enlarge.</p></Section>
+      <Section id="life" title="Campus life"><Row l="Events" v={c.events.join(', ')} /><Row l="Clubs" v={c.clubs.join(', ')} /></Section>
+      <Section id="experiences" title="Student experiences" right={<select className="inp !w-auto" value={rc} onChange={e => setRc(e.target.value)} aria-label="Filter by topic"><option value="">All topics</option>{categories.map(x => <option key={x}>{x}</option>)}</select>}>
+        {rev.map(r => <div key={r.id} className="flex gap-3 border-b border-ice-200 py-3 last:border-0"><Portrait name={r.name} className="h-10 w-10 shrink-0 rounded-full" /><div className="min-w-0 text-sm"><p><b className="text-aub">{r.name}</b> <span className="text-xs text-slate-500">{r.course} · {r.year} · {r.date} · {r.category}</span></p><p className="text-slate-600">{r.text}</p></div></div>)}</Section>
+    </div>
+    <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start"><div className="card space-y-2"><h3 className="font-display font-bold text-aub">Explore this college</h3>
+      <Link className="btn-s w-full" to={`/tours?college=${c.id}`}>Virtual campus tour</Link><Link className="btn-s w-full" to={`/reality-check?college=${c.id}`}>Reality Check</Link><Link className="btn-s w-full" to={`/seniors?college=${c.id}`}>Connect With Seniors ({sn.length})</Link>
+      <Link className="btn-o w-full" to={`/cost?college=${c.id}`}>Calculate Actual Cost</Link><Link className="btn-o w-full" to="/scholarships">Find Scholarships</Link><button className="btn-o w-full" onClick={() => { toggle('compare', c.id); nav('/compare') }}>Compare This College</button><Link className="btn-o w-full" to={`/colleges?type=${c.type}`}>Explore Similar Colleges</Link></div></aside></div></div>
+}

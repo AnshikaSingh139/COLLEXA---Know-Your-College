@@ -1,0 +1,30 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+body { @apply bg-ice text-ink font-sans antialiased; background-image: radial-gradient(circle at 0% 0%, rgba(233,221,203,.85), transparent 42%), radial-gradient(circle at 100% 15%, rgba(185,154,98,.10), transparent 34%); background-attachment: fixed; }
+@layer components {
+  .card { @apply rounded-2xl border border-ice-200 bg-ice-50 p-6 shadow-soft; }
+  .btn { @apply inline-flex min-h-[2.5rem] items-center justify-center gap-2 whitespace-nowrap rounded-lg px-5 py-2 text-[13px] font-semibold tracking-wide transition duration-300 disabled:opacity-50; }
+  .btn-p { @apply btn bg-aub text-ice-50 shadow-soft hover:-translate-y-0.5 hover:bg-aub-900; }
+  .btn-s { @apply btn bg-aub-900 text-ice-50 hover:-translate-y-0.5 hover:bg-aub; }
+  .btn-o { @apply btn border border-aub/30 bg-transparent text-aub hover:border-aub hover:bg-beige/60; }
+  .inp { @apply min-h-[2.5rem] w-full rounded-lg border border-ice-200 bg-white px-3 py-2 text-sm text-ink placeholder:text-slate-400 transition focus:border-aub focus:outline-none focus:ring-2 focus:ring-mari/50; }
+  .eyebrow { @apply text-[11px] font-semibold uppercase tracking-[0.26em] text-mari-600; }
+  .h1 { @apply font-hero text-4xl font-semibold leading-[1.02] text-aub md:text-6xl; }
+  .h2 { @apply font-hero text-3xl font-semibold leading-tight text-aub md:text-4xl; }
+  h1.h2::before { content: ''; @apply mb-3 block h-[2px] w-12 bg-mari; }
+  .badge { @apply inline-flex items-center gap-1 rounded-full bg-beige px-2.5 py-0.5 text-xs font-semibold text-aub; }
+  .demo { @apply inline-flex rounded-full border border-mari/40 bg-mari-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-aub-700; }
+  table th { @apply text-xs font-bold uppercase tracking-wide text-slate-500; }
+  tbody tr { @apply transition-colors hover:bg-beige/40; }
+}
+@keyframes floaty { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-6px) } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: none } }
+@keyframes pageIn { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+@keyframes kenburns { from { transform: scale(1) } to { transform: scale(1.08) } }
+.animate-float { animation: floaty 7s ease-in-out infinite; }
+.fade-up { animation: fadeUp .9s cubic-bezier(.2,.7,.2,1) both; }
+.page-in { animation: pageIn .45s ease-out both; }
+.kenburns { animation: kenburns 6s ease-out both; }
+.reveal { opacity: 0; transform: translateY(20px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { .animate-float, .fade-up, .page-in, .kenburns { animation: none } .reveal { opacity: 1; transform: none; transition: none } html { scroll-behavior: auto } }

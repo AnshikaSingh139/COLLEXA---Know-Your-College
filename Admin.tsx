@@ -1,0 +1,18 @@
+import { useState } from 'react'
+import { useStore } from '../context/Store'
+import { colleges, scholarships } from '../data/db'
+import { Section, Empty } from '../components/ui'
+export default function Admin() {
+  const { s, set, notify } = useStore(); const [t, setT] = useState('Overview')
+  const cnt = (r: string) => s.users.filter((u: any) => u.role === r).length
+  const setV = (id: string, v: string) => { set((p: any) => ({ users: p.users.map((u: any) => u.id === id ? { ...u, verified: v } : u) })); notify('Verification ' + v) }
+  const vid = (id: string, st: string) => set((p: any) => ({ videos: p.videos.map((x: any) => x.id === id ? { ...x, status: st } : x) }))
+  return <div className="space-y-4"><h1 className="h2">Admin Dashboard</h1><div className="flex gap-2 flex-wrap">{['Overview', 'Users', 'Verification', 'Moderation', 'Colleges', 'Scholarships'].map(x => <button key={x} onClick={() => setT(x)} className={`btn-o ${t === x ? '!bg-aub !text-white' : ''}`}>{x}</button>)}</div>
+    {t === 'Overview' && <div className="grid sm:grid-cols-3 gap-3">{[['Total users', s.users.length], ['Aspiring students', cnt('student')], ['Current students', cnt('current')], ['Alumni', cnt('alumni')], ['Verified profiles', s.users.filter((u: any) => u.verified === 'approved' && u.role !== 'admin').length], ['Pending verification', s.users.filter((u: any) => u.verified === 'pending').length], ['Reported content', s.reports.length]].map(([l, n]) => <div key={l as string} className="card"><p className="text-xs">{l}</p><b className="text-2xl text-aub">{n}</b></div>)}</div>}
+    {t === 'Users' && <Section title="Users">{s.users.map((u: any) => <p key={u.id} className="text-sm border-b py-1">{u.name} · {u.email} · {u.role} · {u.verified}</p>)}</Section>}
+    {t === 'Verification' && <Section title="Pending verification requests">{s.users.filter((u: any) => u.verified === 'pending').map((u: any) => <div key={u.id} className="flex justify-between border-b py-2 text-sm"><span>{u.name} – {u.profile.college} / {u.profile.course} ({u.profile.proof})</span><span className="flex gap-2"><button className="btn-s" onClick={() => setV(u.id, 'approved')}>Approve</button><button className="btn-o" onClick={() => setV(u.id, 'rejected')}>Reject</button></span></div>)}{!s.users.some((u: any) => u.verified === 'pending') && <Empty text="No pending requests." />}</Section>}
+    {t === 'Moderation' && <><Section title="Submitted videos / experiences">{s.videos.map((v: any) => <div key={v.id} className="flex justify-between border-b py-2 text-sm"><span>{v.title} by {v.by} <span className="badge">{v.status}</span></span><span className="flex gap-2"><button className="btn-s" onClick={() => vid(v.id, 'approved')}>Approve</button><button className="btn-o" onClick={() => vid(v.id, 'rejected')}>Reject</button></span></div>)}{!s.videos.length && <Empty text="Nothing to moderate." />}</Section>
+      <Section title="Reported content">{s.reports.map((r: any) => <div key={r.id} className="flex justify-between border-b py-1 text-sm"><span>{r.what}</span><button className="btn-o" onClick={() => set((p: any) => ({ reports: p.reports.filter((x: any) => x.id !== r.id) }))}>Dismiss</button></div>)}{!s.reports.length && <Empty text="No reports." />}</Section></>}
+    {t === 'Colleges' && <Section title="College database">{colleges.map(c => <p key={c.id} className="text-sm">{c.name} – {c.courses.length} courses</p>)}<p className="text-xs text-slate-500">Editing is coming soon.</p></Section>}
+    {t === 'Scholarships' && <Section title="Scholarships">{scholarships.map(x => <p key={x.id} className="text-sm">{x.name} – {x.deadline}</p>)}<p className="text-xs text-slate-500">Coming Soon: add/edit and link verification.</p></Section>}</div>
+}
